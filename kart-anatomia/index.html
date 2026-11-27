@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>
+<title>Anatomia do Kart</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: palco 16:9 centralizado como uma tela de oficina; HUD técnico sobreposto, linha do tempo de capítulos na base. Visual único escuro, por escolha. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0e12;
+  --stage: #0c0f13;
+  --surface: #141a22;
+  --line: #2a3442;
+  --fg: #eef2f6;
+  --muted: #8d9aab;
+  --accent: #4fd1ff;   /* fluxo de força, destaques */
+  --paint: #e8b923;    /* pintura do chassi */
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  margin: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#stage {
+  position: relative;
+  width: min(100%, calc((100dvh - 110px) * 16 / 9));
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--stage);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  container-type: inline-size;
+  flex-shrink: 0;
+}
+#stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(11 14 18 / 0.78) 0%, rgb(11 14 18 / 0.35) 34%, rgb(11 14 18 / 0) 55%),
+    linear-gradient(0deg, rgb(11 14 18 / 0.7) 0%, rgb(11 14 18 / 0) 18%);
+}
+.hud { position: absolute; left: 4cqw; top: 3.6cqw; width: 38cqw; pointer-events: none; }
+.hud .num {
+  font-family: var(--font-mono); font-size: 1.15cqw; letter-spacing: 0.12em;
+  color: var(--accent); text-transform: uppercase;
+}
+.hud h1 {
+  font-family: var(--font-display); font-weight: 700; text-transform: uppercase;
+  font-size: 5.6cqw; line-height: 0.92; letter-spacing: 0.01em; margin: 0.6cqw 0 1cqw;
+  text-wrap: balance;
+}
+.hud p { font-size: 1.55cqw; line-height: 1.42; margin: 0; color: #d3dbe4; max-width: 34cqw; }
+.hud .rule { width: 4cqw; height: 0.25cqw; background: var(--paint); margin-top: 1.3cqw; }
+.brand {
+  position: absolute; right: 3.4cqw; top: 3.4cqw; text-align: right; pointer-events: none;
+  font-family: var(--font-mono); font-size: 1.05cqw; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+}
+.brand b { display: block; color: var(--fg); font-weight: 500; }
+.brand span { font-variant-numeric: tabular-nums; }
+#labels { position: absolute; inset: 0; pointer-events: none; }
+.lbl { position: absolute; left: 0; top: 0; }
+.lbl .dot {
+  position: absolute; width: 0.8cqw; height: 0.8cqw; margin: -0.4cqw 0 0 -0.4cqw; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 0.3cqw rgb(79 209 255 / 0.25);
+}
+.lbl .ln { position: absolute; height: 1px; background: var(--accent); transform-origin: 0 50%; opacity: 0.85; }
+.lbl .tx {
+  position: absolute; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.7cqw; letter-spacing: 0.02em;
+  color: var(--fg); background: rgb(12 15 19 / 0.82); border: 1px solid rgb(79 209 255 / 0.45);
+  padding: 0.25cqw 0.8cqw; border-radius: 0.3cqw;
+}
+.timeline {
+  position: absolute; left: 4cqw; right: 4cqw; bottom: 2.6cqw; display: flex; gap: 0.6cqw; pointer-events: none;
+}
+.seg { display: flex; flex-direction: column; gap: 0.5cqw; min-width: 0; }
+.seg .bar { height: 0.3cqw; background: rgb(141 154 171 / 0.3); border-radius: 1px; overflow: hidden; }
+.seg .fill { height: 100%; width: 0%; background: var(--accent); }
+.seg .nm {
+  font-family: var(--font-mono); font-size: 0.95cqw; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.seg.on .nm { color: var(--fg); }
+#fade { position: absolute; inset: 0; background: #000; pointer-events: none; opacity: 0; }
+
+.controls {
+  width: min(100%, calc((100dvh - 110px) * 16 / 9));
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  font-family: var(--font-mono); font-size: 13px; color: var(--muted);
+}
+.controls button {
+  font: 500 13px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 4px; padding: 7px 12px; cursor: pointer;
+}
+.controls button:hover { border-color: var(--accent); }
+.controls button:focus-visible, .controls input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls input[type=range] { flex: 1 1 160px; min-width: 0; accent-color: var(--accent); }
+.controls .time { font-variant-numeric: tabular-nums; min-width: 9ch; text-align: right; }
+
+html.capture body { padding: 0; gap: 0; }
+html.capture #stage { width: 100vw; border: 0; border-radius: 0; }
+html.capture .controls { display: none; }
+
+@media (max-width: 520px) {
+  .hud p { font-size: 2.1cqw; max-width: 44cqw; }
+  .seg .nm { font-size: 1.4cqw; }
+}
+</style>
+
+<div id="stage" aria-label="Animação 3D da estrutura de um kart de corrida">
+  <div class="shade"></div>
+  <div id="labels"></div>
+  <div class="hud" id="hud">
+    <div class="num" id="hudNum">01 / 06</div>
+    <h1 id="hudTitle">Chassi</h1>
+    <p id="hudText"></p>
+    <div class="rule"></div>
+  </div>
+  <div class="brand"><b>Anatomia de um kart</b><span id="tc">00.0 / 15.0 s</span></div>
+  <div class="timeline" id="timeline"></div>
+  <div id="fade"></div>
+</div>
+<div class="controls">
+  <button id="btnPlay" type="button">Pausar</button>
+  <button id="btnRestart" type="button">Reiniciar</button>
+  <input id="scrub" type="range" min="0" max="15" step="0.01" value="0" aria-label="Posição na animação">
+  <span class="time" id="timeOut">0.0 s</span>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const DURATION = 15;
+const CAPTURE = new URLSearchParams( location.search ).has( 'capture' );
+if ( CAPTURE ) document.documentElement.classList.add( 'capture' );
+
+// ---------- Roteiro ----------
+const SECTIONS = [
+  { id: 'chassi', t0: 0, t1: 2.6, title: 'Chassi',
+    text: 'Estrutura de tubos de aço soldados. O kart não tem suspensão: a flexão do próprio chassi absorve as irregularidades da pista.' },
+  { id: 'motor', t0: 2.6, t1: 5.2, title: 'Motor',
+    text: 'Monocilíndrico de 2 tempos (geralmente de 60 a 125 cc), montado ao lado do banco. O tanque fica à frente, entre as pernas do piloto.' },
+  { id: 'transmissao', t0: 5.2, t1: 7.8, title: 'Transmissão',
+    text: 'Na maioria das categorias não há câmbio nem diferencial. A embreagem centrífuga acopla com a rotação e a corrente gira o eixo traseiro inteiro.' },
+  { id: 'direcao', t0: 7.8, t1: 10.2, title: 'Direção',
+    text: 'O volante move as barras de direção, que giram as mangas de eixo. Na curva, essa geometria ergue a roda traseira interna e o eixo rígido consegue contornar.' },
+  { id: 'freio', t0: 10.2, t1: 12.4, title: 'Freio',
+    text: 'Freio a disco hidráulico, atuando só no eixo traseiro. Pedal esquerdo freia, pedal direito acelera.' },
+  { id: 'completo', t0: 12.4, t1: 15, title: 'Kart completo',
+    text: 'As carenagens plásticas protegem o piloto e as rodas. Peso típico em ordem de corrida, com piloto: cerca de 150 kg.' },
+];
+
+// ---------- Utilidades ----------
+const clamp01 = ( x ) => Math.min( 1, Math.max( 0, x ) );
+const range = ( t, a, b ) => clamp01( ( t - a ) / ( b - a ) );
+const smooth = ( x ) => { x = clamp01( x ); return x * x * ( 3 - 2 * x ); };
+const easeOutCubic = ( x ) => 1 - Math.pow( 1 - clamp01( x ), 3 );
+const easeOutBack = ( x ) => { x = clamp01( x ); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow( x - 1, 3 ) + c1 * Math.pow( x - 1, 2 ); };
+const V3 = ( x, y, z ) => new THREE.Vector3( x, y, z );
+const UP = V3( 0, 1, 0 );
+const ACCENT = new THREE.Color( 0x4fd1ff );
+
+// ---------- Renderer / cena ----------
+const stage = document.getElementById( 'stage' );
+const renderer = new THREE.WebGLRenderer( { antialias: true, preserveDrawingBuffer: CAPTURE } );
+renderer.setPixelRatio( CAPTURE ? 1 : Math.min( devicePixelRatio, 2 ) );
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.prepend( renderer.domElement );
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color( 0x0c0f13 );
+scene.fog = new THREE.Fog( 0x0c0f13, 4.5, 12 );
+const pmrem = new THREE.PMREMGenerator( renderer );
+scene.environment = pmrem.fromScene( new RoomEnvironment(), 0.04 ).texture;
+scene.environmentIntensity = 0.55;
+
+const camera = new THREE.PerspectiveCamera( 30, 16 / 9, 0.05, 60 );
+
+scene.add( new THREE.HemisphereLight( 0xc4d6ff, 0x1a1e24, 0.55 ) );
+const key = new THREE.DirectionalLight( 0xffffff, 2.4 );
+key.position.set( 2.5, 5, 2.2 );
+key.castShadow = true;
+key.shadow.mapSize.set( 2048, 2048 );
+Object.assign( key.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.5, far: 12 } );
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.015;
+scene.add( key );
+const rim = new THREE.DirectionalLight( 0x4fd1ff, 0.9 );
+rim.position.set( -3, 2, -3 );
+scene.add( rim );
+
+// Piso da oficina / pista
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry( 60, 60 ),
+  new THREE.MeshStandardMaterial( { color: 0x151a21, roughness: 0.95, metalness: 0 } )
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add( ground );
+const grid = new THREE.GridHelper( 30, 60, 0x2b3747, 0x1e2733 );
+grid.position.y = 0.001;
+grid.material.transparent = true;
+grid.material.opacity = 0.85;
+scene.add( grid );
+const DASH_GAP = 1.2;
+const dashes = new THREE.InstancedMesh(
+  new THREE.PlaneGeometry( 0.6, 0.06 ).rotateX( -Math.PI / 2 ),
+  new THREE.MeshStandardMaterial( { color: 0xd9dee5, roughness: 0.8 } ),
+  32
+);
+dashes.position.y = 0.002;
+scene.add( dashes );
+
+// ---------- Materiais por subsistema ----------
+const BASE = {
+  paint: new THREE.MeshStandardMaterial( { color: 0xe8b923, metalness: 0.55, roughness: 0.32 } ),
+  steel: new THREE.MeshStandardMaterial( { color: 0xbac1ca, metalness: 0.92, roughness: 0.26 } ),
+  dark: new THREE.MeshStandardMaterial( { color: 0x2b2f36, metalness: 0.6, roughness: 0.45 } ),
+  tire: new THREE.MeshStandardMaterial( { color: 0x141518, metalness: 0, roughness: 0.88, side: THREE.DoubleSide } ),
+  rim: new THREE.MeshStandardMaterial( { color: 0xcdd3db, metalness: 0.85, roughness: 0.24 } ),
+  engine: new THREE.MeshStandardMaterial( { color: 0x8e959e, metalness: 0.75, roughness: 0.42 } ),
+  seat: new THREE.MeshStandardMaterial( { color: 0x15171b, metalness: 0.1, roughness: 0.55 } ),
+  tank: new THREE.MeshStandardMaterial( { color: 0xdde2e8, metalness: 0, roughness: 0.35, transparent: true, opacity: 0.82 } ),
+  chain: new THREE.MeshStandardMaterial( { color: 0x5b6069, metalness: 0.95, roughness: 0.3 } ),
+  hose: new THREE.MeshStandardMaterial( { color: 0x101114, metalness: 0.1, roughness: 0.6 } ),
+  caliper: new THREE.MeshStandardMaterial( { color: 0x9b2f26, metalness: 0.5, roughness: 0.35 } ),
+  body: new THREE.MeshPhysicalMaterial( { color: 0x1f4fbf, metalness: 0.05, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.15 } ),
+  bodyDark: new THREE.MeshStandardMaterial( { color: 0x23262c, metalness: 0.05, roughness: 0.6 } ),
+};
+const matCache = {};
+const tagMats = {};
+function mat( tag, k ) {
+  const id = tag + '|' + k;
+  if ( ! matCache[ id ] ) {
+    matCache[ id ] = BASE[ k ].clone();
+    ( tagMats[ tag ] ??= [] ).push( matCache[ id ] );
+  }
+  return matCache[ id ];
+}
+function mesh( geo, tag, k, parent, pos, rot ) {
+  const m = new THREE.Mesh( geo, mat( tag, k ) );
+  m.castShadow = true;
+  m.receiveShadow = true;
+  if ( pos ) m.position.set( ...pos );
+  if ( rot ) m.rotation.set( ...rot );
+  parent.add( m );
+  return m;
+}
+function tube( pts, r, tag, k, parent, seg = 64 ) {
+  const curve = new THREE.CatmullRomCurve3( pts.map( ( p ) => V3( ...p ) ), false, 'centripetal' );
+  return mesh( new THREE.TubeGeometry( curve, seg, r, 12, false ), tag, k, parent );
+}
+const cylZ = ( r, len, seg = 24 ) => new THREE.CylinderGeometry( r, r, len, seg ).rotateX( Math.PI / 2 );
+const cylX = ( r, len, seg = 24 ) => new THREE.CylinderGeometry( r, r, len, seg ).rotateZ( Math.PI / 2 );
+const rbox = ( w, h, d, r = 0.012 ) => new RoundedBoxGeometry( w, h, d, 3, r );
+function setRod( m, a, b ) {
+  const d = b.clone().sub( a );
+  m.position.copy( a ).add( b ).multiplyScalar( 0.5 );
+  m.scale.set( 1, d.length(), 1 );
+  m.quaternion.setFromUnitVectors( UP, d.normalize() );
+}
+
+// ---------- Aparições ----------
+const appears = [];
+function appear( obj, t0, dur, mode = 'drop', opt = {} ) {
+  obj.userData.base = obj.position.clone();
+  obj.userData.baseScale = obj.scale.clone();
+  appears.push( { obj, t0, dur, mode, ...opt } );
+  return obj;
+}
+function updateAppear( t ) {
+  for ( const a of appears ) {
+    const p = range( t, a.t0, a.t0 + a.dur );
+    const o = a.obj;
+    o.visible = p > 0;
+    if ( ! o.visible ) continue;
+    if ( a.mode === 'drop' ) {
+      o.position.copy( o.userData.base );
+      o.position.y += ( 1 - easeOutCubic( p ) ) * ( a.h ?? 0.45 );
+    } else if ( a.mode === 'pop' ) {
+      o.scale.copy( o.userData.baseScale ).multiplyScalar( Math.max( 0.001, easeOutBack( p ) ) );
+    } else if ( a.mode === 'grow' ) {
+      const g = o.geometry;
+      g.setDrawRange( 0, Math.ceil( g.index.count * p / 3 ) * 3 );
+    } else if ( a.mode === 'slide' ) {
+      const e = easeOutCubic( p );
+      o.position.copy( o.userData.base ).addScaledVector( a.from, 1 - e );
+    }
+  }
+}
+
+// ---------- Kart ----------
+const kart = new THREE.Group();
+scene.add( kart );
+const Y = 0.085; // altura dos tubos principais
+
+// Chassi
+appear( tube( [ [ -0.72, Y, 0.30 ], [ -0.40, Y, 0.31 ], [ -0.05, Y, 0.30 ], [ 0.30, Y, 0.23 ], [ 0.56, Y, 0.17 ], [ 0.72, Y, 0.08 ], [ 0.745, Y, 0 ],
+  [ 0.72, Y, -0.08 ], [ 0.56, Y, -0.17 ], [ 0.30, Y, -0.23 ], [ -0.05, Y, -0.30 ], [ -0.40, Y, -0.31 ], [ -0.72, Y, -0.30 ] ], 0.015, 'chassi', 'paint', kart, 200 ), 0.1, 1.2, 'grow' );
+appear( tube( [ [ -0.72, Y, 0.30 ], [ -0.72, Y, -0.30 ] ], 0.015, 'chassi', 'paint', kart, 8 ), 0.6, 0.6, 'grow' );
+appear( tube( [ [ -0.05, Y, 0.30 ], [ -0.05, Y, -0.30 ] ], 0.014, 'chassi', 'paint', kart, 8 ), 0.8, 0.6, 'grow' );
+appear( tube( [ [ 0.30, Y, 0.23 ], [ -0.05, Y, -0.30 ] ], 0.012, 'chassi', 'paint', kart, 8 ), 0.95, 0.6, 'grow' );
+appear( tube( [ [ 0.52, Y + 0.012, -0.44 ], [ 0.52, Y + 0.012, 0.44 ] ], 0.014, 'chassi', 'paint', kart, 8 ), 1.0, 0.6, 'grow' );
+for ( const s of [ 1, -1 ] ) {
+  appear( tube( [ [ -0.15, Y, 0.30 * s ], [ -0.22, 0.2, 0.19 * s ] ], 0.01, 'chassi', 'paint', kart, 6 ), 1.3, 0.5, 'grow' );
+  appear( tube( [ [ -0.50, Y, 0.31 * s ], [ -0.50, 0.30, 0.18 * s ] ], 0.01, 'chassi', 'paint', kart, 6 ), 1.35, 0.5, 'grow' );
+  appear( tube( [ [ 0.32, Y, 0.225 * s ], [ 0.22, 0.11, 0.62 * s ], [ -0.2, 0.11, 0.66 * s ], [ -0.42, Y + 0.005, 0.31 * s ] ], 0.013, 'chassi', 'paint', kart, 60 ), 1.15, 0.8, 'grow' );
+  appear( mesh( new THREE.CylinderGeometry( 0.018, 0.018, 0.1, 16 ), 'chassi', 'paint', kart, [ 0.52, 0.125, 0.44 * s ] ), 1.3, 0.4, 'pop' );
+  appear( mesh( new THREE.BoxGeometry( 0.05, 0.075, 0.015 ), 'chassi', 'dark', kart, [ -0.52, 0.11, 0.30 * s ] ), 1.4, 0.4, 'pop' );
+}
+appear( mesh( new THREE.BoxGeometry( 0.05, 0.075, 0.015 ), 'chassi', 'dark', kart, [ -0.52, 0.11, 0 ] ), 1.45, 0.4, 'pop' );
+appear( tube( [ [ 0.60, Y, 0.15 ], [ 0.86, 0.10, 0.20 ], [ 0.92, 0.12, 0 ], [ 0.86, 0.10, -0.20 ], [ 0.60, Y, -0.15 ] ], 0.012, 'chassi', 'steel', kart, 60 ), 1.25, 0.8, 'grow' );
+appear( tube( [ [ -0.72, Y, 0.22 ], [ -0.90, 0.13, 0.40 ], [ -0.93, 0.14, 0 ], [ -0.90, 0.13, -0.40 ], [ -0.72, Y, -0.22 ] ], 0.012, 'chassi', 'steel', kart, 60 ), 1.3, 0.8, 'grow' );
+
+// Banco
+const seat = new THREE.Group();
+seat.position.set( -0.30, 0, 0 );
+mesh( rbox( 0.34, 0.04, 0.32, 0.015 ), 'chassi', 'seat', seat, [ 0.02, 0.13, 0 ] );
+mesh( rbox( 0.04, 0.38, 0.34, 0.015 ), 'chassi', 'seat', seat, [ -0.16, 0.30, 0 ], [ 0, 0, 0.38 ] );
+for ( const s of [ 1, -1 ] ) mesh( rbox( 0.30, 0.12, 0.03, 0.012 ), 'chassi', 'seat', seat, [ -0.04, 0.19, 0.165 * s ] );
+kart.add( seat );
+appear( seat, 1.75, 0.7, 'drop', { h: 0.5 } );
+
+// Rodas
+function wheel( r, w, side, tag ) {
+  const g = new THREE.Group();
+  const ri = r * 0.56, c = 0.025, prof = [ new THREE.Vector2( ri, -w / 2 ) ];
+  for ( let i = 0; i <= 6; i ++ ) { const a = -Math.PI / 2 + i / 6 * Math.PI / 2; prof.push( new THREE.Vector2( r - c + Math.cos( a ) * c, -w / 2 + c + Math.sin( a ) * c ) ); }
+  for ( let i = 0; i <= 6; i ++ ) { const a = i / 6 * Math.PI / 2; prof.push( new THREE.Vector2( r - c + Math.cos( a ) * c, w / 2 - c + Math.sin( a ) * c ) ); }
+  prof.push( new THREE.Vector2( ri, w / 2 ) );
+  mesh( new THREE.LatheGeometry( prof, 48 ).rotateX( Math.PI / 2 ), tag, 'tire', g );
+  mesh( cylZ( ri, w * 0.86, 32 ), tag, 'rim', g );
+  mesh( cylZ( 0.032, w * 0.9 + 0.012, 20 ), tag, 'dark', g );
+  for ( let k = 0; k < 3; k ++ ) {
+    const a = k * Math.PI * 2 / 3;
+    const sp = mesh( new THREE.BoxGeometry( ri * 0.9, 0.024, 0.01 ), tag, 'dark', g );
+    sp.position.set( Math.cos( a ) * ri * 0.48, Math.sin( a ) * ri * 0.48, side * ( w * 0.43 + 0.006 ) );
+    sp.rotation.z = a;
+  }
+  return g;
+}
+
+// Eixo traseiro (gira inteiro: rodas, coroa e disco)
+const rearAxle = new THREE.Group();
+rearAxle.position.set( -0.52, 0.14, 0 );
+kart.add( rearAxle );
+const rearSpin = new THREE.Group();
+rearAxle.add( rearSpin );
+appear( mesh( cylZ( 0.02, 1.36, 16 ), 'chassi', 'steel', rearSpin ), 1.5, 0.5, 'pop' );
+for ( const s of [ 1, -1 ] ) {
+  const w = wheel( 0.14, 0.19, s, s > 0 ? 'rodaTD' : 'rodaTE' );
+  w.position.z = 0.62 * s;
+  rearSpin.add( w );
+  appear( w, 1.9 + ( s > 0 ? 0 : 0.1 ), 0.6, 'drop', { h: 0.6 } );
+}
+
+// Mangas de eixo e rodas dianteiras
+const KP = { x: 0.52, y: 0.13, z: 0.44 };
+const ARM = V3( -0.075, -0.01, 0 );
+const spindles = [], frontSpins = [], arms = [];
+for ( const s of [ 1, -1 ] ) {
+  const sp = new THREE.Group();
+  sp.position.set( KP.x, KP.y, KP.z * s );
+  kart.add( sp );
+  mesh( cylZ( 0.012, 0.12, 12 ), 'chassi', 'steel', sp, [ 0, 0, 0.06 * s ] );
+  const arm = mesh( new THREE.CylinderGeometry( 0.008, 0.008, 1, 8 ), 'direcao', 'steel', sp );
+  setRod( arm, V3( 0, -0.01, 0 ), V3( ARM.x, ARM.y, -0.025 * s ) );
+  const spin = new THREE.Group();
+  spin.position.z = 0.11 * s;
+  sp.add( spin );
+  const w = wheel( 0.13, 0.13, s, 'chassi' );
+  spin.add( w );
+  appear( sp, 2.0 + ( s > 0 ? 0.05 : 0.15 ), 0.6, 'drop', { h: 0.6 } );
+  spindles.push( { sp, s } );
+  frontSpins.push( spin );
+}
+
+// Motor
+const engApp = new THREE.Group();
+engApp.position.set( -0.24, 0, 0.36 );
+kart.add( engApp );
+const engJit = new THREE.Group();
+engApp.add( engJit );
+mesh( rbox( 0.19, 0.11, 0.13, 0.014 ), 'motor', 'engine', engJit, [ 0, 0.175, 0 ] );
+mesh( cylZ( 0.065, 0.14, 28 ), 'motor', 'engine', engJit, [ 0, 0.165, 0 ] );
+const cyl = new THREE.Group();
+cyl.position.set( 0.01, 0.23, 0 );
+cyl.rotation.z = -0.22;
+engJit.add( cyl );
+for ( let i = 0; i < 8; i ++ ) mesh( new THREE.CylinderGeometry( 0.062, 0.062, 0.007, 28 ), 'motor', 'engine', cyl, [ 0, 0.02 + i * 0.013, 0 ] );
+mesh( new THREE.CylinderGeometry( 0.04, 0.04, 0.13, 20 ), 'motor', 'dark', cyl, [ 0, 0.065, 0 ] );
+mesh( new THREE.CylinderGeometry( 0.05, 0.055, 0.025, 24 ), 'motor', 'engine', cyl, [ 0, 0.135, 0 ] );
+mesh( new THREE.CylinderGeometry( 0.008, 0.008, 0.03, 10 ), 'motor', 'rim', cyl, [ 0, 0.16, 0 ] );
+mesh( cylX( 0.022, 0.07, 16 ), 'motor', 'dark', engJit, [ 0.125, 0.205, 0 ] );
+mesh( rbox( 0.06, 0.08, 0.07, 0.02 ), 'motor', 'bodyDark', engJit, [ 0.18, 0.205, 0 ] );
+mesh( cylZ( 0.045, 0.03, 28 ), 'motor', 'dark', engJit, [ 0, 0.17, 0.085 ] ); // tambor da embreagem
+appear( engApp, 2.75, 0.75, 'drop', { h: 0.7 } );
+appear( mesh( new THREE.BoxGeometry( 0.26, 0.012, 0.17 ), 'motor', 'dark', kart, [ -0.24, 0.103, 0.34 ] ), 2.65, 0.3, 'pop' );
+appear( tube( [ [ -0.20, 0.33, 0.36 ], [ -0.24, 0.41, 0.31 ], [ -0.45, 0.41, 0.25 ], [ -0.66, 0.33, 0.22 ] ], 0.026, 'motor', 'dark', kart, 60 ), 3.5, 0.6, 'grow' );
+const muffler = mesh( cylX( 0.045, 0.16, 24 ), 'motor', 'engine', kart, [ -0.76, 0.32, 0.22 ] );
+appear( muffler, 3.95, 0.35, 'pop' );
+const tank = mesh( rbox( 0.22, 0.09, 0.16, 0.03 ), 'motor', 'tank', kart, [ 0.23, 0.14, 0 ] );
+appear( tank, 3.2, 0.6, 'drop', { h: 0.5 } );
+
+// Transmissão: pinhão, coroa e corrente
+function sprocket( r, teeth, tag ) {
+  const g = new THREE.Group();
+  mesh( cylZ( r * 0.93, 0.006, 40 ), tag, 'steel', g );
+  mesh( cylZ( r * 0.35, 0.02, 20 ), tag, 'dark', g );
+  for ( let i = 0; i < teeth; i ++ ) {
+    const a = i / teeth * Math.PI * 2;
+    const tth = mesh( new THREE.BoxGeometry( 0.012, 0.011, 0.006 ), tag, 'steel', g, [ Math.cos( a ) * r * 0.97, Math.sin( a ) * r * 0.97, 0 ] );
+    tth.rotation.z = a;
+  }
+  return g;
+}
+const R1 = 0.035, R2 = 0.095, CZ = 0.465;
+const C1 = new THREE.Vector2( -0.24, 0.17 ), C2 = new THREE.Vector2( -0.52, 0.14 );
+const pinion = sprocket( R1, 10, 'transmissao' );
+pinion.position.set( C1.x, C1.y, CZ );
+kart.add( pinion );
+appear( pinion, 5.3, 0.4, 'pop' );
+const crown = sprocket( R2, 28, 'transmissao' );
+crown.position.z = CZ;
+rearSpin.add( crown );
+appear( crown, 5.45, 0.45, 'pop' );
+
+// Trajeto da corrente = envoltória convexa dos dois círculos
+function hull( pts ) {
+  pts = pts.slice().sort( ( a, b ) => a.x - b.x || a.y - b.y );
+  const cross = ( o, a, b ) => ( a.x - o.x ) * ( b.y - o.y ) - ( a.y - o.y ) * ( b.x - o.x );
+  const lo = [], hi = [];
+  for ( const p of pts ) { while ( lo.length >= 2 && cross( lo.at( -2 ), lo.at( -1 ), p ) <= 0 ) lo.pop(); lo.push( p ); }
+  for ( const p of pts.slice().reverse() ) { while ( hi.length >= 2 && cross( hi.at( -2 ), hi.at( -1 ), p ) <= 0 ) hi.pop(); hi.push( p ); }
+  return lo.slice( 0, -1 ).concat( hi.slice( 0, -1 ) );
+}
+const cpts = [];
+for ( let i = 0; i < 180; i ++ ) {
+  const a = i / 180 * Math.PI * 2;
+  cpts.push( new THREE.Vector2( C1.x + Math.cos( a ) * ( R1 + 0.004 ), C1.y + Math.sin( a ) * ( R1 + 0.004 ) ) );
+  cpts.push( new THREE.Vector2( C2.x + Math.cos( a ) * ( R2 + 0.004 ), C2.y + Math.sin( a ) * ( R2 + 0.004 ) ) );
+}
+const path = hull( cpts );
+const cum = [ 0 ];
+for ( let i = 1; i <= path.length; i ++ ) cum.push( cum[ i - 1 ] + path[ i % path.length ].distanceTo( path[ i - 1 ] ) );
+const CHAIN_L = cum.at( -1 );
+function chainAt( s ) {
+  s = ( ( s % CHAIN_L ) + CHAIN_L ) % CHAIN_L;
+  let lo = 0, hi = cum.length - 1;
+  while ( hi - lo > 1 ) { const m = ( lo + hi ) >> 1; if ( cum[ m ] <= s ) lo = m; else hi = m; }
+  const a = path[ lo ], b = path[ ( lo + 1 ) % path.length ];
+  const f = ( s - cum[ lo ] ) / ( cum[ lo + 1 ] - cum[ lo ] || 1 );
+  return { x: a.x + ( b.x - a.x ) * f, y: a.y + ( b.y - a.y ) * f, ang: Math.atan2( b.y - a.y, b.x - a.x ) };
+}
+const PITCH = 0.0127;
+const NLINK = Math.floor( CHAIN_L / PITCH );
+const links = new THREE.InstancedMesh( new THREE.BoxGeometry( PITCH * 0.95, 0.007, 0.011 ), mat( 'transmissao', 'chain' ), NLINK );
+links.castShadow = true;
+kart.add( links );
+const pulseMat = new THREE.MeshBasicMaterial( { color: 0x4fd1ff, transparent: true, opacity: 0, depthWrite: false } );
+const NPULSE = 7;
+const pulses = new THREE.InstancedMesh( new THREE.SphereGeometry( 0.0075, 12, 8 ), pulseMat, NPULSE );
+kart.add( pulses );
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3( 1, 1, 1 ), ZAX = V3( 0, 0, 1 );
+
+// Direção
+const COL_B = V3( 0.47, 0.105, 0 ), COL_T = V3( 0.13, 0.40, 0 );
+const colDir = COL_T.clone().sub( COL_B ).normalize();
+const colE2 = V3( colDir.y, -colDir.x, 0 ); // colDir × Z
+appear( tube( [ COL_B.toArray(), COL_T.toArray() ], 0.011, 'direcao', 'steel', kart, 12 ), 7.9, 0.5, 'grow' );
+const plate = mesh( new THREE.BoxGeometry( 0.02, 0.02, 0.09 ), 'direcao', 'dark', kart );
+plate.position.copy( COL_B );
+appear( plate, 8.1, 0.3, 'pop' );
+const swheel = new THREE.Group();
+swheel.position.copy( COL_T );
+swheel.quaternion.setFromUnitVectors( ZAX, colDir );
+kart.add( swheel );
+const swRot = new THREE.Group();
+swheel.add( swRot );
+mesh( new THREE.TorusGeometry( 0.14, 0.015, 12, 48 ), 'direcao', 'seat', swRot );
+mesh( cylZ( 0.035, 0.03, 20 ), 'direcao', 'dark', swRot );
+for ( let k = 0; k < 3; k ++ ) {
+  const a = -Math.PI / 2 + k * Math.PI * 2 / 3;
+  const sp = mesh( new THREE.BoxGeometry( 0.13, 0.02, 0.008 ), 'direcao', 'steel', swRot );
+  sp.position.set( Math.cos( a ) * 0.07, Math.sin( a ) * 0.07, 0 );
+  sp.rotation.z = a;
+}
+mesh( new THREE.BoxGeometry( 0.03, 0.012, 0.01 ), 'direcao', 'paint', swRot, [ 0, 0.14, 0.012 ] ); // marca do centro
+appear( swheel, 8.25, 0.55, 'drop', { h: 0.35 } );
+const tieRods = [ 1, -1 ].map( ( s ) => {
+  const m = mesh( new THREE.CylinderGeometry( 0.006, 0.006, 1, 8 ), 'direcao', 'steel', kart );
+  return { m, s };
+} );
+
+// Freio
+const discMat = new THREE.MeshStandardMaterial( { color: 0x9ea4ac, metalness: 0.9, roughness: 0.32, emissive: 0xff4a14, emissiveIntensity: 0 } );
+const disc = new THREE.Mesh( cylZ( 0.085, 0.008, 48 ), discMat );
+disc.castShadow = true;
+disc.position.z = -0.18;
+rearSpin.add( disc );
+mesh( cylZ( 0.03, 0.04, 20 ), 'freio', 'dark', disc );
+for ( let i = 0; i < 8; i ++ ) {
+  const a = i / 8 * Math.PI * 2;
+  for ( const s of [ 1, -1 ] ) {
+    const h = new THREE.Mesh( new THREE.CircleGeometry( 0.006, 10 ), mat( 'freio', 'seat' ) );
+    h.position.set( Math.cos( a ) * 0.062, Math.sin( a ) * 0.062, 0.0045 * s );
+    if ( s < 0 ) h.rotation.y = Math.PI;
+    disc.add( h );
+  }
+}
+appear( disc, 10.3, 0.45, 'pop' );
+const caliper = mesh( rbox( 0.06, 0.035, 0.035, 0.008 ), 'freio', 'caliper', kart, [ -0.50, 0.14 + 0.078, -0.18 ] );
+appear( caliper, 10.5, 0.35, 'drop', { h: 0.25 } );
+appear( mesh( cylX( 0.012, 0.05, 12 ), 'freio', 'caliper', kart, [ 0.40, 0.12, -0.12 ] ), 10.5, 0.3, 'pop' );
+appear( tube( [ [ 0.40, 0.12, -0.12 ], [ 0.12, 0.096, -0.265 ], [ -0.35, 0.096, -0.27 ], [ -0.47, 0.2, -0.19 ] ], 0.004, 'freio', 'hose', kart, 60 ), 10.6, 0.6, 'grow' );
+const pedals = [ -1, 1 ].map( ( s ) => {
+  const g = new THREE.Group();
+  g.position.set( 0.62, 0.095, 0.08 * s );
+  mesh( new THREE.BoxGeometry( 0.02, 0.1, 0.055 ), 'freio', 'steel', g, [ 0, 0.05, 0 ] );
+  mesh( cylZ( 0.008, 0.07, 10 ), 'freio', 'dark', g );
+  kart.add( g );
+  appear( g, 10.35 + ( s > 0 ? 0.15 : 0 ), 0.35, 'pop' );
+  return g;
+} ); // [0] = freio (esquerda), [1] = acelerador
+
+// Carenagem
+const nose = mesh( rbox( 0.24, 0.12, 0.72, 0.045 ), 'carenagem', 'body', kart, [ 0.84, 0.15, 0 ] );
+appear( nose, 12.5, 0.55, 'slide', { from: V3( 0.7, 0.1, 0 ) } );
+for ( const s of [ 1, -1 ] ) {
+  const pod = mesh( rbox( 0.62, 0.13, 0.15, 0.045 ), 'carenagem', 'body', kart, [ -0.06, 0.14, 0.60 * s ] );
+  appear( pod, 12.62 + ( s > 0 ? 0 : 0.08 ), 0.55, 'slide', { from: V3( 0, 0.1, 0.6 * s ) } );
+}
+const rearB = mesh( rbox( 0.14, 0.13, 1.22, 0.045 ), 'carenagem', 'bodyDark', kart, [ -0.93, 0.16, 0 ] );
+appear( rearB, 12.8, 0.55, 'slide', { from: V3( -0.7, 0.1, 0 ) } );
+const panel = new THREE.Group();
+panel.position.set( 0.61, 0.27, 0 );
+panel.rotation.z = 0.55;
+mesh( rbox( 0.03, 0.21, 0.38, 0.012 ), 'carenagem', 'body', panel );
+{
+  const cv = document.createElement( 'canvas' );
+  cv.width = 256; cv.height = 160;
+  const c = cv.getContext( '2d' );
+  c.fillStyle = '#e8b923'; c.fillRect( 0, 0, 256, 160 );
+  c.fillStyle = '#0c0f13'; c.font = '700 128px "Barlow Condensed", "Arial Narrow", sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText( '07', 128, 86 );
+  const tex = new THREE.CanvasTexture( cv );
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const plateNum = new THREE.Mesh( new THREE.PlaneGeometry( 0.2, 0.125 ), new THREE.MeshStandardMaterial( { map: tex, roughness: 0.5 } ) );
+  plateNum.position.x = 0.0165;
+  plateNum.rotation.y = Math.PI / 2;
+  panel.add( plateNum );
+}
+kart.add( panel );
+appear( panel, 12.95, 0.55, 'drop', { h: 0.5 } );
+
+// ---------- Âncoras dos rótulos ----------
+function anchor( parent, x, y, z ) { const o = new THREE.Object3D(); o.position.set( x, y, z ); parent.add( o ); return o; }
+const LABELS = {
+  chassi: [
+    { text: 'Tubos de aço Ø 30 mm', a: anchor( kart, 0.12, Y, -0.262 ), off: [ 6, 7 ] },
+    { text: 'Eixo traseiro maciço', a: anchor( rearAxle, 0, 0.02, -0.45 ), off: [ -7, 6 ] },
+    { text: 'Banco fixo no chassi', a: anchor( seat, -0.12, 0.42, 0 ), off: [ 5, -5 ] },
+  ],
+  motor: [
+    { text: 'Motor 2 tempos', a: anchor( cyl, 0, 0.15, 0 ), off: [ 6, -6 ] },
+    { text: 'Tanque de combustível', a: anchor( tank, 0, 0.05, 0 ), off: [ 7, -4 ] },
+    { text: 'Escape', a: anchor( kart, -0.5, 0.41, 0.245 ), off: [ -5, 9 ] },
+  ],
+  transmissao: [
+    { text: 'Pinhão + embreagem centrífuga', a: anchor( kart, C1.x, C1.y + 0.045, CZ ), off: [ 6, -7 ] },
+    { text: 'Corrente', a: anchor( kart, -0.38, 0.235, CZ ), off: [ -2, -9 ] },
+    { text: 'Coroa no eixo traseiro', a: anchor( kart, C2.x, C2.y - 0.09, CZ ), off: [ -8, 6 ] },
+  ],
+  direcao: [
+    { text: 'Volante', a: anchor( kart, COL_T.x - 0.02, COL_T.y + 0.13, 0 ), off: [ 6, -5 ] },
+    { text: 'Barra de direção', a: anchor( kart, 0.46, 0.115, 0.22 ), off: [ 7, 6 ] },
+    { text: 'Manga de eixo', a: anchor( kart, KP.x, KP.y + 0.06, -KP.z ), off: [ 6, -6 ] },
+  ],
+  freio: [
+    { text: 'Disco de freio', a: anchor( rearAxle, 0, -0.07, -0.184 ), off: [ -7, 6 ] },
+    { text: 'Pinça hidráulica', a: anchor( caliper, 0, 0.02, 0 ), off: [ 5, -7 ] },
+    { text: 'Linha de freio', a: anchor( kart, 0.0, 0.096, -0.268 ), off: [ 7, 5 ] },
+  ],
+  completo: [],
+};
+const labelLayer = document.getElementById( 'labels' );
+const labelEls = [];
+SECTIONS.forEach( ( sec ) => {
+  LABELS[ sec.id ].forEach( ( L, i ) => {
+    const el = document.createElement( 'div' );
+    el.className = 'lbl';
+    el.innerHTML = '<div class="ln"></div><div class="dot"></div><div class="tx"></div>';
+    el.querySelector( '.tx' ).textContent = L.text;
+    labelLayer.appendChild( el );
+    labelEls.push( { el, ln: el.querySelector( '.ln' ), tx: el.querySelector( '.tx' ), L, sec, i } );
+  } );
+} );
+
+// ---------- Câmera ----------
+const CAM = [
+  { t: 0.0, p: [ 2.5, 2.1, 2.6 ], c: [ 0, 0.05, 0 ] },
+  { t: 2.5, p: [ 1.75, 1.35, 2.15 ], c: [ -0.05, 0.12, 0 ] },
+  { t: 3.0, p: [ 1.05, 1.15, 2.25 ], c: [ -0.3, 0.18, 0.15 ] },
+  { t: 5.1, p: [ 0.8, 1.05, 2.2 ], c: [ -0.3, 0.18, 0.18 ] },
+  { t: 5.6, p: [ 0.3, 0.62, 1.5 ], c: [ -0.45, 0.16, 0.4 ] },
+  { t: 7.7, p: [ 0.05, 0.66, 1.48 ], c: [ -0.45, 0.16, 0.4 ] },
+  { t: 8.2, p: [ 2.45, 1.0, 1.2 ], c: [ 0.15, 0.14, 0 ] },
+  { t: 10.1, p: [ 2.45, 1.05, -0.75 ], c: [ 0.15, 0.14, 0 ] },
+  { t: 10.6, p: [ 0.0, 0.8, -1.85 ], c: [ -0.42, 0.14, -0.2 ] },
+  { t: 12.3, p: [ -0.45, 0.72, -1.8 ], c: [ -0.42, 0.14, -0.2 ] },
+  { t: 12.9, p: [ 2.2, 0.85, 2.55 ], c: [ 0.05, 0.15, 0 ] },
+  { t: 15.0, p: [ 2.85, 0.55, 1.15 ], c: [ 0.15, 0.18, 0 ] },
+].map( ( k ) => ( { t: k.t, p: V3( ...k.p ), c: V3( ...k.c ) } ) );
+const camTarget = V3();
+function updateCamera( t ) {
+  let i = 0;
+  while ( i < CAM.length - 2 && t > CAM[ i + 1 ].t ) i ++;
+  const a = CAM[ i ], b = CAM[ i + 1 ];
+  const p = smooth( range( t, a.t, b.t ) );
+  camera.position.lerpVectors( a.p, b.p, p );
+  camTarget.lerpVectors( a.c, b.c, p );
+  camera.lookAt( camTarget );
+}
+
+// ---------- Dinâmica ----------
+function axleSpeed( t ) { // rad/s do eixo traseiro
+  if ( t < 5.5 ) return 0;
+  if ( t < 6.3 ) return 12 * smooth( range( t, 5.5, 6.3 ) );
+  if ( t < 10.55 ) return 12;
+  if ( t < 11.6 ) return 12 * ( 1 - range( t, 10.55, 11.6 ) );
+  if ( t < 12.7 ) return 0;
+  return 20 * smooth( range( t, 12.7, 14.0 ) );
+}
+const STEP = 0.002, NT = Math.ceil( DURATION / STEP ) + 2, angTab = new Float32Array( NT );
+for ( let i = 1; i < NT; i ++ ) angTab[ i ] = angTab[ i - 1 ] + axleSpeed( ( i - 0.5 ) * STEP ) * STEP;
+function axleAngle( t ) { const f = t / STEP, i = Math.min( NT - 2, Math.floor( f ) ); return angTab[ i ] + ( angTab[ i + 1 ] - angTab[ i ] ) * ( f - i ); }
+function steerAngle( t ) {
+  const env = smooth( range( t, 8.3, 8.7 ) ) * ( 1 - smooth( range( t, 9.75, 10.15 ) ) );
+  return 0.34 * Math.sin( 2 * Math.PI * ( t - 8.3 ) / 1.8 ) * env;
+}
+const tmpA = V3(), tmpB = V3();
+const GLOW = { chassi: [ 'chassi', 'rodaTD', 'rodaTE' ], motor: [ 'motor' ], transmissao: [ 'transmissao' ], direcao: [ 'direcao' ], freio: [ 'freio' ], completo: [ 'carenagem' ] };
+function xray( tag, k ) {
+  for ( const m of tagMats[ tag ] || [] ) {
+    const tr = k > 0.001;
+    if ( m.transparent !== tr ) { m.transparent = tr; m.needsUpdate = true; }
+    m.opacity = 1 - 0.82 * k;
+    m.depthWrite = k < 0.5;
+  }
+}
+
+// ---------- HUD ----------
+const hudNum = document.getElementById( 'hudNum' ), hudTitle = document.getElementById( 'hudTitle' ), hudText = document.getElementById( 'hudText' ), hud = document.getElementById( 'hud' );
+const tc = document.getElementById( 'tc' ), fade = document.getElementById( 'fade' );
+const tl = document.getElementById( 'timeline' );
+const segEls = SECTIONS.map( ( s ) => {
+  const d = document.createElement( 'div' );
+  d.className = 'seg';
+  d.style.flex = String( s.t1 - s.t0 );
+  d.innerHTML = '<div class="bar"><div class="fill"></div></div><div class="nm"></div>';
+  d.querySelector( '.nm' ).textContent = s.title;
+  tl.appendChild( d );
+  return { d, fill: d.querySelector( '.fill' ) };
+} );
+let curSec = -1;
+function updateHud( t, W, H ) {
+  const si = SECTIONS.findIndex( ( s ) => t >= s.t0 && t < s.t1 );
+  const idx = si < 0 ? SECTIONS.length - 1 : si;
+  const sec = SECTIONS[ idx ];
+  if ( idx !== curSec ) {
+    curSec = idx;
+    hudNum.textContent = String( idx + 1 ).padStart( 2, '0' ) + ' / ' + String( SECTIONS.length ).padStart( 2, '0' );
+    hudTitle.textContent = sec.title;
+    hudText.textContent = sec.text;
+  }
+  const inA = idx === 0 ? smooth( range( t, 0.25, 0.7 ) ) : smooth( range( t, sec.t0, sec.t0 + 0.35 ) );
+  const outA = idx === SECTIONS.length - 1 ? 1 : 1 - smooth( range( t, sec.t1 - 0.22, sec.t1 ) );
+  const a = inA * outA;
+  hud.style.opacity = a;
+  hud.style.transform = `translateY(${ ( 1 - inA ) * 1.2 }cqw)`;
+  segEls.forEach( ( s, i ) => {
+    const S = SECTIONS[ i ];
+    s.fill.style.width = ( range( t, S.t0, S.t1 ) * 100 ).toFixed( 2 ) + '%';
+    s.d.classList.toggle( 'on', i === idx );
+  } );
+  tc.textContent = t.toFixed( 1 ).padStart( 4, '0' ) + ' / 15.0 s';
+  fade.style.opacity = Math.max( 1 - range( t, 0, 0.35 ), range( t, 14.6, 15 ) );
+
+  // Rótulos 3D
+  for ( const o of labelEls ) {
+    const S = o.sec;
+    const t0 = S.t0 + 0.55 + o.i * 0.28;
+    const op = smooth( range( t, t0, t0 + 0.3 ) ) * ( 1 - smooth( range( t, S.t1 - 0.3, S.t1 - 0.05 ) ) );
+    if ( op <= 0.001 ) { o.el.style.display = 'none'; continue; }
+    o.L.a.getWorldPosition( tmpA ).project( camera );
+    const x = ( tmpA.x * 0.5 + 0.5 ) * W, y = ( -tmpA.y * 0.5 + 0.5 ) * H;
+    const ox = o.L.off[ 0 ] * W / 100, oy = o.L.off[ 1 ] * W / 100;
+    o.el.style.display = 'block';
+    o.el.style.opacity = op;
+    o.el.style.transform = `translate(${ x }px, ${ y }px)`;
+    const len = Math.hypot( ox, oy ) * smooth( range( t, t0, t0 + 0.25 ) );
+    o.ln.style.width = len + 'px';
+    o.ln.style.transform = `rotate(${ Math.atan2( oy, ox ) }rad)`;
+    o.tx.style.left = ox + 'px';
+    o.tx.style.top = oy + 'px';
+    o.tx.style.transform = `translate(${ ox < 0 ? '-100%' : '0' }, -50%)`;
+  }
+}
+
+// ---------- Quadro ----------
+function update( t ) {
+  t = Math.min( Math.max( t, 0 ), DURATION - 1e-4 );
+  updateAppear( t );
+
+  const ang = axleAngle( t );
+  const dist = ang * 0.14;
+  rearSpin.rotation.z = -ang;
+  frontSpins.forEach( ( f ) => { f.rotation.z = -dist / 0.13; } );
+  pinion.rotation.z = -ang * R2 / R1;
+
+  // Corrente
+  const shown = Math.floor( NLINK * range( t, 5.75, 6.5 ) );
+  links.count = shown;
+  links.visible = shown > 0;
+  const cOff = ang * R2;
+  for ( let i = 0; i < shown; i ++ ) {
+    const c = chainAt( -i * PITCH - cOff );
+    tmpP.set( c.x, c.y, CZ );
+    tmpQ.setFromAxisAngle( ZAX, c.ang );
+    links.setMatrixAt( i, tmpM.compose( tmpP, tmpQ, tmpS ) );
+  }
+  links.instanceMatrix.needsUpdate = true;
+  const pOp = smooth( range( t, 6.2, 6.6 ) ) * ( 1 - smooth( range( t, 7.4, 7.75 ) ) );
+  pulseMat.opacity = pOp;
+  pulses.visible = pOp > 0.001;
+  for ( let i = 0; i < NPULSE; i ++ ) {
+    const c = chainAt( -i * CHAIN_L / NPULSE - cOff );
+    tmpP.set( c.x, c.y, CZ + 0.001 );
+    pulses.setMatrixAt( i, tmpM.compose( tmpP, tmpQ.identity(), tmpS ) );
+  }
+  pulses.instanceMatrix.needsUpdate = true;
+
+  // Motor ligado
+  const running = smooth( range( t, 3.7, 4.0 ) );
+  const thr = Math.max( smooth( range( t, 5.4, 5.6 ) ) * ( 1 - smooth( range( t, 6.2, 6.5 ) ) ), smooth( range( t, 12.6, 12.8 ) ) );
+  const amp = running * ( 0.0012 + thr * 0.0015 );
+  engJit.position.set( Math.sin( t * 157 ) * amp, Math.sin( t * 211 + 1 ) * amp, Math.sin( t * 97 ) * amp * 0.5 );
+
+  // Direção
+  const st = steerAngle( t );
+  const phi = st * 3;
+  swRot.rotation.z = phi;
+  spindles.forEach( ( { sp } ) => { sp.rotation.y = st; } );
+  for ( const { m, s } of tieRods ) {
+    tmpA.copy( COL_B ).addScaledVector( ZAX, 0.035 * s * Math.cos( phi ) ).addScaledVector( colE2, -0.035 * s * Math.sin( phi ) );
+    tmpB.set( ARM.x, ARM.y, -0.025 * s ).applyAxisAngle( UP, st ).add( V3( KP.x, KP.y, KP.z * s ) );
+    setRod( m, tmpA, tmpB );
+    m.visible = t >= 8.45;
+  }
+  kart.rotation.x = st * 0.06;
+  kart.position.y = Math.abs( st ) * 0.06 * 0.62;
+
+  // Freio e pedais
+  const press = smooth( range( t, 10.45, 10.65 ) ) * ( 1 - smooth( range( t, 11.6, 11.8 ) ) );
+  pedals[ 0 ].rotation.z = -0.35 * press;
+  pedals[ 1 ].rotation.z = -0.3 * thr;
+  const heat = smooth( range( t, 10.65, 11.5 ) ) * ( 1 - smooth( range( t, 11.9, 12.9 ) ) );
+  discMat.emissiveIntensity = heat * 1.8;
+
+  // Destaque do subsistema em foco
+  for ( const sec of SECTIONS ) {
+    const h = range( t, sec.t0 + 0.1, sec.t0 + 0.4 ) * ( 1 - smooth( range( t, sec.t0 + 0.9, sec.t0 + 1.9 ) ) );
+    for ( const tag of GLOW[ sec.id ] ) for ( const m of tagMats[ tag ] || [] ) m.emissive.copy( ACCENT ).multiplyScalar( h * 0.22 );
+  }
+  // Raio-X na roda traseira que esconde a peça em foco
+  xray( 'rodaTD', smooth( range( t, 5.3, 5.7 ) ) * ( 1 - smooth( range( t, 7.6, 7.95 ) ) ) );
+  xray( 'rodaTE', smooth( range( t, 10.25, 10.6 ) ) * ( 1 - smooth( range( t, 12.15, 12.45 ) ) ) );
+
+  // Chão rolando
+  grid.position.x = -( dist % 0.5 );
+  for ( let i = 0; i < 32; i ++ ) {
+    const side = i < 16 ? 1 : -1, k = i % 16;
+    const x = ( ( k * DASH_GAP - dist ) % ( 16 * DASH_GAP ) + 16 * DASH_GAP ) % ( 16 * DASH_GAP ) - 8 * DASH_GAP;
+    tmpP.set( x, 0, 1.45 * side );
+    dashes.setMatrixAt( i, tmpM.compose( tmpP, tmpQ.identity(), tmpS ) );
+  }
+  dashes.instanceMatrix.needsUpdate = true;
+
+  updateCamera( t );
+  camera.updateMatrixWorld();
+  scene.updateMatrixWorld();
+  updateHud( t, stage.clientWidth, stage.clientHeight );
+}
+
+// ---------- Tamanho ----------
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize( w, h, false );
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver( resize ).observe( stage );
+resize();
+
+// ---------- Reprodução ----------
+let T = 0, playing = ! CAPTURE && ! matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+if ( ! playing && ! CAPTURE ) T = 13.6;
+const btnPlay = document.getElementById( 'btnPlay' ), scrub = document.getElementById( 'scrub' ), timeOut = document.getElementById( 'timeOut' );
+const syncBtn = () => { btnPlay.textContent = playing ? 'Pausar' : 'Reproduzir'; };
+syncBtn();
+btnPlay.addEventListener( 'click', () => { playing = ! playing; syncBtn(); } );
+document.getElementById( 'btnRestart' ).addEventListener( 'click', () => { T = 0; playing = true; syncBtn(); } );
+scrub.addEventListener( 'input', () => { T = parseFloat( scrub.value ); playing = false; syncBtn(); } );
+
+window.renderAt = ( t ) => { update( t ); renderer.render( scene, camera ); };
+
+if ( CAPTURE ) {
+  window.renderAt( 0 );
+  window.kartReady = true;
+} else {
+  const timer = new THREE.Timer();
+  renderer.setAnimationLoop( ( time ) => {
+    timer.update( time );
+    const dt = Math.min( timer.getDelta(), 0.1 );
+    if ( playing ) { T += dt; if ( T >= DURATION ) T -= DURATION; }
+    update( T );
+    renderer.render( scene, camera );
+    scrub.value = T.toFixed( 2 );
+    timeOut.textContent = T.toFixed( 1 ) + ' s';
+  } );
+}
+</script>
+</body></html>
